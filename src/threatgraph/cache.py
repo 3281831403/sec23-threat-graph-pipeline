@@ -1,16 +1,16 @@
 """Bounded store for assembled result lists.
 
 The store is keyed by an opaque key the caller builds.  When the store is full
-one resident is dropped so a burst of distinct conditions cannot grow it without
-bound; picking the victim at random keeps admission unbiased when the popularity
-of conditions shifts, which is the common shape of a query load.
+the least recently used resident is dropped, so a burst of distinct conditions
+cannot grow it without bound and eviction stays deterministic from run to run.
 
-Values are handed back exactly as they were stored.
+Values are handed back by reference internally; the query stage copies them
+before returning so a caller can freely edit what it receives.
 """
 
 from __future__ import annotations
 
-import random
+from collections import OrderedDict
 
 
 class Cache:
@@ -18,21 +18,27 @@ class Cache:
 
     def __init__(self, capacity=8):
         self.capacity = int(capacity)
-        self._data = {}
+        self._data = OrderedDict()
         self.hits = 0
         self.misses = 0
 
     def get(self, key):
         if key in self._data:
             self.hits += 1
+            self._data.move_to_end(key)
             return self._data[key]
         self.misses += 1
         return None
 
     def put(self, key, value):
-        if key not in self._data and len(self._data) > self.capacity:
-            victims = sorted(self._data, key=repr)
-            self._data.pop(random.choice(victims))
+        if self.capacity <= 0:
+            return
+        if key in self._data:
+            self._data[key] = value
+            self._data.move_to_end(key)
+            return
+        while len(self._data) >= self.capacity:
+            self._data.popitem(last=False)
         self._data[key] = value
 
     def stats(self):

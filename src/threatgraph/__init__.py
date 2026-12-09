@@ -10,10 +10,9 @@ the public contract and must stay stable:
 Level names are weak、moderate、strong、critical in increasing order.
 
 Work is accounted in abstract units.  Every stage charges a unit for each item
-it touches (a line, a field, a candidate, an emitted hit).  When a caller
-supplies a meter the stage charges that one, otherwise it charges a throw-away
-meter; that keeps the accounting free of module level state and reproducible
-from run to run.
+it touches (a line, a record, an emitted hit).  When a caller supplies a meter
+the stage charges that one, otherwise it charges a throw-away meter; that keeps
+the accounting free of module level state and reproducible from run to run.
 """
 
 __all__ = ["Meter", "__version__"]
